@@ -13,6 +13,16 @@ describe("Envio", () => {
     expect(envio.numeroPullRequest).toBe(22);
   });
 
+  test("reconstructs the URL from its extracted attributes", () => {
+    const envio = new Envio(
+      new URL("https://github.com/student-a17/ivdash-alpha/pull/22"),
+      3,
+    );
+    const url = `https://github.com/${envio.usuario}/${envio.repositorio}/pull/${envio.numeroPullRequest}`;
+
+    expect(url).toBe(envio.url.href);
+  });
+
   test("compares exact URLs independently of the objective", () => {
     const first = new Envio(new URL("https://github.com/User/repo/pull/1"), 1);
     const sameUrl = new Envio(new URL("https://github.com/User/repo/pull/1"), 2);
