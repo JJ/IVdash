@@ -1,4 +1,4 @@
-# Objetivo 4 (fixture)
+# Objetivo 4
 
 Fixture sintético para probar el procesamiento de revisiones. Los propietarios,
 repositorios y nicks son ficticios y no proceden de cuentas reales. Se han
