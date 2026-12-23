@@ -52,9 +52,8 @@ The GitHub Actions workflow in `.github/workflows/test.yml` installs with
   alter the submission.
 - Tests use `bun:test`, `describe`, `test`, and `expect`; place new tests beside
   the existing tests in `test/`.
-- For extraction tests, reuse existing fixtures and assert semantic properties
-  of the results (URL objects, GitHub domain, and pull-request path) instead of
-  hard-coding every URL in the fixture or creating duplicate test fixtures.
+- For any test, reuse existing fixtures and assert semantic properties of the
+  results instead of hard-coding tests for every known result in the fixture.
 - Error messages and all user-facing UI needs to be in Spanish
 - Always respect best practices in modularization and types.
 - Always add docstrings when functions and classes are created
