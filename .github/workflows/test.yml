@@ -27,6 +27,9 @@ jobs:
         with:
           bun-version: latest
 
+      - name: Lint
+        run: bun lint
+
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
