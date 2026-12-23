@@ -1,4 +1,5 @@
 export { Envio } from "./envio.ts";
+export { readGithubPullRequestUrls } from "./github-pull-requests.ts";
 
 const applicationName = "IVdash";
 

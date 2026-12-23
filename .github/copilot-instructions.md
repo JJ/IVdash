@@ -8,7 +8,8 @@
 - `bun run build` bundles `src/index.ts` to `dist/` for Bun.
 - `bun run test` runs the complete Bun test suite.
 - `bun run typecheck` runs `tsc --noEmit`.
-- To run one test file: `bun test test/envio.test.ts` or `bun test test/index.test.ts`.
+- To run one test file: `bun test test/envio.test.ts`,
+  `bun test test/index.test.ts`, or `bun test test/github-pull-requests.test.ts`.
 - To filter tests by name: `bun test test/envio.test.ts -t "extracts the submission attributes"`.
 - There is no lint script or lint configuration in the repository.
 
@@ -24,9 +25,14 @@ The GitHub Actions workflow in `.github/workflows/test.yml` installs with
   GitHub pull-request URL, exposes owner/repository/PR fields, validates the
   objective, preserves an immutable snapshot of the URL, and compares submissions
   by exact URL.
+- `src/github-pull-requests.ts` exports `readGithubPullRequestUrls`, an async
+  helper that reads a text file and returns GitHub pull-request URLs in document
+  order as `URL` objects. It is also exported from `src/index.ts`.
 - Tests live in `test/` and use Bun's built-in test runner. `test/index.test.ts`
   checks the entry-point behavior; `test/envio.test.ts` checks URL parsing,
-  reconstruction, equality, validation, and immutability.
+  reconstruction, equality, validation, and immutability;
+  `test/github-pull-requests.test.ts` checks the domain and pull-request path of
+  extracted URLs using an existing fixture.
 - Markdown files under `test/fixtures/` are synthetic objective documents used as
   representative review tables, not application runtime data.
 
@@ -46,6 +52,9 @@ The GitHub Actions workflow in `.github/workflows/test.yml` installs with
   alter the submission.
 - Tests use `bun:test`, `describe`, `test`, and `expect`; place new tests beside
   the existing tests in `test/`.
+- For extraction tests, reuse existing fixtures and assert semantic properties
+  of the results (URL objects, GitHub domain, and pull-request path) instead of
+  hard-coding every URL in the fixture or creating duplicate test fixtures.
 - Error messages and all user-facing UI needs to be in Spanish
 - Always respect best practices in modularization and types.
 - Always add docstrings when functions and classes are created
