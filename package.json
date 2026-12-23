@@ -17,5 +17,8 @@
   "devDependencies": {
     "bun-types": "latest",
     "typescript": "latest"
+  },
+  "dependencies": {
+    "@octokit/rest": "^22.0.1"
   }
 }
