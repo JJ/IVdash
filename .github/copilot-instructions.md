@@ -46,3 +46,7 @@ The GitHub Actions workflow in `.github/workflows/test.yml` installs with
   alter the submission.
 - Tests use `bun:test`, `describe`, `test`, and `expect`; place new tests beside
   the existing tests in `test/`.
+- Error messages and all user-facing UI needs to be in Spanish
+- Always respect best practices in modularization and types.
+- Always add docstrings when functions and classes are created
+
