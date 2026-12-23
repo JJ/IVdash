@@ -8,6 +8,7 @@
     "build": "bun build src/index.ts --outdir dist --target bun",
     "dev": "bun run --watch src/index.ts",
     "start": "bun run src/index.ts",
+    "revisiones": "bun run scripts/listar-revisiones.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit"
   },
