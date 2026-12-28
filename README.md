@@ -34,7 +34,9 @@ El comando lee `../IV-/proyectos/objetivo-3.md` y muestra los usuarios y URLs
 cuyos pull requests tienen una revisión pendiente solicitada a `JJ`. También
 consulta la última revisión hecha por `JJ`: las peticiones todavía no maduras
 se muestran en tonos grises, más oscuros cuanto más recientes. Si se define
-`GITHUB_TOKEN`, se usa para autenticar las consultas a GitHub.
+`GITHUB_TOKEN` o `GH_TOKEN`, se usa para autenticar las consultas a GitHub. Si
+no hay ninguna de esas variables, el comando obtiene el token de la sesión
+autenticada mediante `gh auth token`.
 Los errores de consulta se muestran en la salida de errores y el comando
 termina con código distinto de cero.
 

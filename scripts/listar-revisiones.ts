@@ -10,6 +10,40 @@ import {
 
 const DEFAULT_MATURITY_DAYS = 4;
 
+/** Lee el token de GitHub usando el entorno y, en su defecto, el CLI `gh`. */
+async function readGitHubCliToken(): Promise<string | undefined> {
+  try {
+    const child = Bun.spawn(["gh", "auth", "token"], {
+      stdout: "pipe",
+      stderr: "ignore",
+    });
+    const [exitCode, output] = await Promise.all([
+      child.exited,
+      new Response(child.stdout).text(),
+    ]);
+    const token = output.trim();
+    return exitCode === 0 && token.length > 0 ? token : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Obtiene un token de GitHub del entorno o de la sesión autenticada de `gh`. */
+export async function resolveGitHubToken(
+  environment: Record<string, string | undefined> = process.env,
+  readCliToken: () => Promise<string | undefined> = readGitHubCliToken,
+): Promise<string> {
+  const environmentToken =
+    environment.GITHUB_TOKEN?.trim() || environment.GH_TOKEN?.trim();
+  const token = environmentToken || (await readCliToken())?.trim();
+  if (!token) {
+    throw new Error(
+      "No se encontró un token de GitHub; define GITHUB_TOKEN o ejecuta `gh auth login`",
+    );
+  }
+  return token;
+}
+
 /** Interpreta el objetivo y el número opcional de días de maduración. */
 export function parseArguments(args: string[]): {
   objective: number;
@@ -66,7 +100,7 @@ export async function main(args: string[]): Promise<void> {
   const filePath = fileURLToPath(
     new URL(`../../IV-/proyectos/objetivo-${objective}.md`, import.meta.url),
   );
-  const github = new Octokit({ auth: process.env.GITHUB_TOKEN });
+  const github = new Octokit({ auth: await resolveGitHubToken() });
   const { solicitadas, errores } = await findReviewRequests(
     objective,
     filePath,

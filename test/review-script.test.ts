@@ -2,8 +2,39 @@ import { describe, expect, test } from "bun:test";
 import {
   formatReviewRequest,
   parseArguments,
+  resolveGitHubToken,
 } from "../scripts/listar-revisiones.ts";
 import { Envio } from "../src/index.ts";
+
+describe("resolveGitHubToken", () => {
+  test("prefers the GitHub environment tokens", async () => {
+    const readCliToken = async () => {
+      throw new Error("No debe ejecutarse gh");
+    };
+
+    expect(
+      await resolveGitHubToken(
+        { GITHUB_TOKEN: " github-token " },
+        readCliToken,
+      ),
+    ).toBe("github-token");
+    expect(
+      await resolveGitHubToken({ GH_TOKEN: " gh-token " }, readCliToken),
+    ).toBe("gh-token");
+  });
+
+  test("reads the token from gh when no environment token exists", async () => {
+    expect(
+      await resolveGitHubToken({}, async () => " cli-token\n"),
+    ).toBe("cli-token");
+  });
+
+  test("reports missing authentication", async () => {
+    await expect(
+      resolveGitHubToken({}, async () => undefined),
+    ).rejects.toThrow("gh auth login");
+  });
+});
 
 describe("parseArguments", () => {
   test("uses four days of maturity by default and accepts an override", () => {
