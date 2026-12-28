@@ -22,15 +22,19 @@ bun run build      # Genera la salida compilada en dist/
 ```
 
 Para listar las solicitudes de revisión pendientes de un objetivo, con el
-repositorio `IV-` situado junto a este repositorio:
+repositorio `IV-` situado junto a este repositorio. Por defecto una revisión
+madura a los cuatro días, y se puede indicar otro plazo como segundo argumento:
 
 ```sh
 bun run revisiones 3
+bun run revisiones 3 7
 ```
 
 El comando lee `../IV-/proyectos/objetivo-3.md` y muestra los usuarios y URLs
-cuyos pull requests tienen una revisión pendiente solicitada a `JJ`. Si se
-define `GITHUB_TOKEN`, se usa para autenticar las consultas a GitHub.
+cuyos pull requests tienen una revisión pendiente solicitada a `JJ`. También
+consulta la última revisión hecha por `JJ`: las peticiones todavía no maduras
+se muestran en tonos grises, más oscuros cuanto más recientes. Si se define
+`GITHUB_TOKEN`, se usa para autenticar las consultas a GitHub.
 Los errores de consulta se muestran en la salida de errores y el comando
 termina con código distinto de cero.
 

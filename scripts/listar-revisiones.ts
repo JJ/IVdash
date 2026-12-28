@@ -1,61 +1,80 @@
 import { Octokit } from "@octokit/rest";
 import { fileURLToPath } from "node:url";
-import { Envio } from "../src/envio.ts";
-import { readGithubPullRequestUrls } from "../src/github-pull-requests.ts";
+import type { Envio } from "../src/envio.ts";
+import { findReviewRequests } from "../src/review-finder.ts";
 import {
   GitHubReviewRequestError,
-  isReviewRequested,
+  ReviewRequest,
+  daysSinceReview,
 } from "../src/review-request.ts";
 
-/** Interpreta el único argumento de la línea de comandos como número de objetivo. */
-export function parseObjetivo(args: string[]): number {
-  if (args.length !== 1 || !/^[0-9]+$/.test(args[0])) {
-    throw new TypeError("Indica un único número de objetivo entero no negativo");
+const DEFAULT_MATURITY_DAYS = 4;
+
+/** Interpreta el objetivo y el número opcional de días de maduración. */
+export function parseArguments(args: string[]): {
+  objective: number;
+  maturityDays: number;
+} {
+  if (
+    args.length < 1 ||
+    args.length > 2 ||
+    args.some((argument) => !/^[0-9]+$/.test(argument))
+  ) {
+    throw new TypeError(
+      "Indica un objetivo y, opcionalmente, los días de maduración",
+    );
   }
-  const objetivo = Number(args[0]);
-  if (!Number.isSafeInteger(objetivo)) {
+
+  const objective = Number(args[0]);
+  const maturityDays = Number(args[1] ?? DEFAULT_MATURITY_DAYS);
+  if (!Number.isSafeInteger(objective)) {
     throw new RangeError("El número de objetivo debe ser un entero seguro");
   }
-  return objetivo;
+  if (!Number.isSafeInteger(maturityDays) || maturityDays < 0) {
+    throw new RangeError(
+      "Los días de maduración deben ser un entero no negativo",
+    );
+  }
+  return { objective, maturityDays };
 }
 
-/** Busca las revisiones solicitadas y conserva los errores de cada envío. */
-export async function buscarRevisiones(
-  objetivo: number,
-  filePath: string,
-  github: Octokit,
-): Promise<{
-  solicitadas: Envio[];
-  errores: { envio: Envio; error: unknown }[];
-}> {
-  const urls = await readGithubPullRequestUrls(filePath);
-  const solicitadas: Envio[] = [];
-  const errores: { envio: Envio; error: unknown }[] = [];
-
-  for (const url of urls) {
-    const envio = new Envio(url, objetivo);
-    try {
-      if (await isReviewRequested(envio, github)) {
-        solicitadas.push(envio);
-      }
-    } catch (error) {
-      errores.push({ envio, error });
-    }
+/** Da formato a una solicitud según los días restantes hasta su maduración. */
+export function formatReviewRequest(
+  envio: Envio,
+  lastReviewAt: Date | null,
+  maturityDays: number = DEFAULT_MATURITY_DAYS,
+  now = new Date(),
+): string {
+  const label = `${envio.usuario} → ${envio.url.href}`;
+  if (lastReviewAt === null) {
+    return label;
   }
-  return { solicitadas, errores };
+
+  const age = daysSinceReview(lastReviewAt, now);
+  const daysRemaining = maturityDays - age;
+  if (daysRemaining <= 0) {
+    return label;
+  }
+
+  const gray = daysRemaining >= 3 ? 238 : daysRemaining === 2 ? 244 : 250;
+  return `\x1b[38;5;${gray}m${label}\x1b[0m`;
 }
 
 /** Lee el objetivo indicado y muestra los envíos pendientes de revisión. */
 export async function main(args: string[]): Promise<void> {
-  const objetivo = parseObjetivo(args);
+  const { objective, maturityDays } = parseArguments(args);
   const filePath = fileURLToPath(
-    new URL(`../../IV-/proyectos/objetivo-${objetivo}.md`, import.meta.url),
+    new URL(`../../IV-/proyectos/objetivo-${objective}.md`, import.meta.url),
   );
   const github = new Octokit({ auth: process.env.GITHUB_TOKEN });
-  const { solicitadas, errores } = await buscarRevisiones(objetivo, filePath, github);
+  const { solicitadas, errores } = await findReviewRequests(
+    objective,
+    filePath,
+    new ReviewRequest(github),
+  );
 
-  for (const envio of solicitadas) {
-    console.log(`${envio.usuario} → ${envio.url.href}`);
+  for (const { envio, lastReviewAt } of solicitadas) {
+    console.log(formatReviewRequest(envio, lastReviewAt, maturityDays));
   }
   for (const { envio, error } of errores) {
     const detalle =

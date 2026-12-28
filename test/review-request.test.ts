@@ -4,6 +4,8 @@ import {
   Envio,
   GitHubReviewRequestError,
   GitHubReviewResponseError,
+  ReviewRequest,
+  daysSinceReview,
   isReviewRequested,
 } from "../src/index.ts";
 
@@ -61,5 +63,78 @@ describe("isReviewRequested", () => {
       expect((error as GitHubReviewResponseError).envio).toBe(envio);
       expect((error as GitHubReviewResponseError).value).toEqual(data);
     }
+  });
+});
+
+describe("ReviewRequest", () => {
+  const envio = new Envio(new URL("https://github.com/student/project/pull/42"), 0);
+
+  test("gets the latest review submitted by JJ", async () => {
+    const fetchMock = mock(async () =>
+      Response.json([
+        {
+          user: { login: "other" },
+          submitted_at: "2026-12-20T10:00:00Z",
+        },
+        { user: { login: "JJ" }, submitted_at: "2026-12-21T10:00:00Z" },
+        { user: { login: "jj" }, submitted_at: "2026-12-23T10:00:00Z" },
+      ]),
+    );
+    const request = new ReviewRequest(
+      new Octokit({ request: { fetch: fetchMock } }),
+    );
+
+    expect(await request.getLastReviewAt(envio)).toEqual(
+      new Date("2026-12-23T10:00:00Z"),
+    );
+    expect(String(fetchMock.mock.calls[0][0])).toContain(
+      "/repos/student/project/pulls/42/reviews",
+    );
+  });
+
+  test("returns null when JJ has not reviewed the pull request", async () => {
+    const fetchMock = mock(async () =>
+      Response.json([
+        {
+          user: { login: "other" },
+          submitted_at: "2026-12-20T10:00:00Z",
+        },
+      ]),
+    );
+    const request = new ReviewRequest(
+      new Octokit({ request: { fetch: fetchMock } }),
+    );
+
+    expect(await request.getLastReviewAt(envio)).toBeNull();
+  });
+
+  test("preserves malformed review data", async () => {
+    const data = [{ user: { login: "JJ" }, submitted_at: null }];
+    const fetchMock = mock(async () => Response.json(data));
+    const request = new ReviewRequest(
+      new Octokit({ request: { fetch: fetchMock } }),
+    );
+
+    await expect(request.getLastReviewAt(envio)).rejects.toMatchObject({
+      name: "GitHubReviewResponseError",
+      envio,
+      value: data,
+    });
+  });
+});
+
+describe("daysSinceReview", () => {
+  test("counts complete elapsed days without allowing negative ages", () => {
+    const now = new Date("2026-12-24T12:00:00Z");
+
+    expect(
+      daysSinceReview(new Date("2026-12-21T12:00:00Z"), now),
+    ).toBe(3);
+    expect(
+      daysSinceReview(new Date("2026-12-21T13:00:00Z"), now),
+    ).toBe(2);
+    expect(
+      daysSinceReview(new Date("2026-12-25T12:00:00Z"), now),
+    ).toBe(0);
   });
 });

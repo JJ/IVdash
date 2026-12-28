@@ -1,8 +1,14 @@
 export { Envio } from "./envio.ts";
 export { readGithubPullRequestUrls } from "./github-pull-requests.ts";
 export {
+  findReviewRequests,
+  type PendingReview,
+} from "./review-finder.ts";
+export {
   GitHubReviewRequestError,
   GitHubReviewResponseError,
+  ReviewRequest,
+  daysSinceReview,
   isReviewRequested,
 } from "./review-request.ts";
 
