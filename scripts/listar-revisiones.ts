@@ -1,7 +1,10 @@
 import { Octokit } from "@octokit/rest";
 import { fileURLToPath } from "node:url";
 import type { Envio } from "../src/envio.ts";
-import { findReviewRequests } from "../src/review-finder.ts";
+import {
+  findReviewRequests,
+  type PendingReview,
+} from "../src/review-finder.ts";
 import {
   GitHubReviewRequestError,
   ReviewRequest,
@@ -94,6 +97,19 @@ export function formatReviewRequest(
   return `\x1b[38;5;${gray}m${label}\x1b[0m`;
 }
 
+/** Ordena las solicitudes desde la más madura hasta la más reciente. */
+export function sortByMaturity(requests: PendingReview[]): PendingReview[] {
+  return [...requests].sort((left, right) => {
+    if (left.lastReviewAt === null) {
+      return right.lastReviewAt === null ? 0 : -1;
+    }
+    if (right.lastReviewAt === null) {
+      return 1;
+    }
+    return left.lastReviewAt.getTime() - right.lastReviewAt.getTime();
+  });
+}
+
 /** Lee el objetivo indicado y muestra los envíos pendientes de revisión. */
 export async function main(args: string[]): Promise<void> {
   const { objective, maturityDays } = parseArguments(args);
@@ -107,7 +123,7 @@ export async function main(args: string[]): Promise<void> {
     new ReviewRequest(github),
   );
 
-  for (const { envio, lastReviewAt } of solicitadas) {
+  for (const { envio, lastReviewAt } of sortByMaturity(solicitadas)) {
     console.log(formatReviewRequest(envio, lastReviewAt, maturityDays));
   }
   for (const { envio, error } of errores) {

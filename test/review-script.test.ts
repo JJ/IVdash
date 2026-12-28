@@ -3,6 +3,7 @@ import {
   formatReviewRequest,
   parseArguments,
   resolveGitHubToken,
+  sortByMaturity,
 } from "../scripts/listar-revisiones.ts";
 import { Envio } from "../src/index.ts";
 
@@ -82,5 +83,40 @@ describe("formatReviewRequest", () => {
 
     expect(mature).not.toContain("\x1b[");
     expect(neverReviewed).not.toContain("\x1b[");
+  });
+});
+
+describe("sortByMaturity", () => {
+  test("puts never-reviewed and older reviews first without mutating input", () => {
+    const recent = new Envio(
+      new URL("https://github.com/student/recent/pull/1"),
+      3,
+    );
+    const neverReviewed = new Envio(
+      new URL("https://github.com/student/new/pull/2"),
+      3,
+    );
+    const old = new Envio(
+      new URL("https://github.com/student/old/pull/3"),
+      3,
+    );
+    const requests = [
+      { envio: recent, lastReviewAt: new Date("2026-12-24T12:00:00Z") },
+      { envio: neverReviewed, lastReviewAt: null },
+      { envio: old, lastReviewAt: new Date("2026-12-20T12:00:00Z") },
+    ];
+
+    const sorted = sortByMaturity(requests);
+
+    expect(sorted.map(({ envio }) => envio)).toEqual([
+      neverReviewed,
+      old,
+      recent,
+    ]);
+    expect(requests.map(({ envio }) => envio)).toEqual([
+      recent,
+      neverReviewed,
+      old,
+    ]);
   });
 });
