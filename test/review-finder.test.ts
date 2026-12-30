@@ -37,5 +37,6 @@ describe("findReviewRequests", () => {
     expect(result.solicitadas[0].lastReviewAt).toEqual(
       new Date("2026-12-24T10:00:00Z"),
     );
+    expect(result.solicitadas[0].reviewCount).toBe(1);
   });
 });

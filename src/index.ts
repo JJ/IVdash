@@ -8,6 +8,7 @@ export {
   GitHubReviewRequestError,
   GitHubReviewResponseError,
   ReviewRequest,
+  type ReviewHistory,
   daysSinceReview,
   isReviewRequested,
 } from "./review-request.ts";

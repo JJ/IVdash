@@ -4,6 +4,7 @@ import { ReviewRequest } from "./review-request.ts";
 
 export interface PendingReview {
   envio: Envio;
+  reviewCount: number;
   lastReviewAt: Date | null;
 }
 
@@ -24,8 +25,8 @@ export async function findReviewRequests(
     const envio = new Envio(url, objetivo);
     try {
       if (await reviewRequest.isRequested(envio)) {
-        const lastReviewAt = await reviewRequest.getLastReviewAt(envio);
-        solicitadas.push({ envio, lastReviewAt });
+        const history = await reviewRequest.getReviewHistory(envio);
+        solicitadas.push({ envio, ...history });
       }
     } catch (error) {
       errores.push({ envio, error });

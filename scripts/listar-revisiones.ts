@@ -79,27 +79,67 @@ export function parseArguments(args: string[]): {
 export function formatReviewRequest(
   envio: Envio,
   lastReviewAt: Date | null,
+  reviewCount: number,
   maturityDays: number = DEFAULT_MATURITY_DAYS,
   now = new Date(),
 ): string {
   const label = `${envio.usuario} → ${envio.url.href}`;
+  const circledDigits = [
+    "⓪",
+    "①",
+    "②",
+    "③",
+    "④",
+    "⑤",
+    "⑥",
+    "⑦",
+    "⑧",
+    "⑨",
+  ];
+  const circledCount = String(reviewCount)
+    .split("")
+    .map((digit) => circledDigits[Number(digit)])
+    .join("");
+  const countColor = reviewCount <= 3 ? 32 : reviewCount <= 5 ? 208 : 31;
+  const count = `\x1b[38;5;${countColor}m${circledCount}\x1b[0m`;
   if (lastReviewAt === null) {
-    return label;
+    return `${count} ${label}`;
   }
 
   const age = daysSinceReview(lastReviewAt, now);
   const daysRemaining = maturityDays - age;
   if (daysRemaining <= 0) {
-    return label;
+    return `${count} ${label}`;
   }
 
   const gray = daysRemaining >= 3 ? 238 : daysRemaining === 2 ? 244 : 250;
-  return `\x1b[38;5;${gray}m${label}\x1b[0m`;
+  return `${count} \x1b[38;5;${gray}m${label}\x1b[0m`;
 }
 
-/** Ordena las solicitudes desde la más madura hasta la más reciente. */
-export function sortByMaturity(requests: PendingReview[]): PendingReview[] {
+/** Prioriza las solicitudes maduras y las que llevan menos revisiones de JJ. */
+export function sortByMaturity(
+  requests: PendingReview[],
+  maturityDays: number = DEFAULT_MATURITY_DAYS,
+  now = new Date(),
+): PendingReview[] {
+  /** Indica si la solicitud ya cumple el periodo de maduración configurado. */
+  const isMature = ({ lastReviewAt }: PendingReview): boolean =>
+    lastReviewAt === null ||
+    daysSinceReview(lastReviewAt, now) >= maturityDays;
+
   return [...requests].sort((left, right) => {
+    const maturityOrder = Number(isMature(right)) - Number(isMature(left));
+    if (maturityOrder !== 0) {
+      return maturityOrder;
+    }
+
+    if (isMature(left)) {
+      const reviewOrder = left.reviewCount - right.reviewCount;
+      if (reviewOrder !== 0) {
+        return reviewOrder;
+      }
+    }
+
     if (left.lastReviewAt === null) {
       return right.lastReviewAt === null ? 0 : -1;
     }
@@ -123,8 +163,13 @@ export async function main(args: string[]): Promise<void> {
     new ReviewRequest(github),
   );
 
-  for (const { envio, lastReviewAt } of sortByMaturity(solicitadas)) {
-    console.log(formatReviewRequest(envio, lastReviewAt, maturityDays));
+  for (const { envio, lastReviewAt, reviewCount } of sortByMaturity(
+    solicitadas,
+    maturityDays,
+  )) {
+    console.log(
+      formatReviewRequest(envio, lastReviewAt, reviewCount, maturityDays),
+    );
   }
   for (const { envio, error } of errores) {
     const detalle =

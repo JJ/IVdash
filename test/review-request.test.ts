@@ -92,6 +92,24 @@ describe("ReviewRequest", () => {
     );
   });
 
+  test("counts all reviews submitted by JJ", async () => {
+    const fetchMock = mock(async () =>
+      Response.json([
+        { user: { login: "JJ" }, submitted_at: "2026-12-21T10:00:00Z" },
+        { user: { login: "other" }, submitted_at: "2026-12-22T10:00:00Z" },
+        { user: { login: "jj" }, submitted_at: "2026-12-23T10:00:00Z" },
+      ]),
+    );
+    const request = new ReviewRequest(
+      new Octokit({ request: { fetch: fetchMock } }),
+    );
+
+    expect(await request.getReviewHistory(envio)).toEqual({
+      reviewCount: 2,
+      lastReviewAt: new Date("2026-12-23T10:00:00Z"),
+    });
+  });
+
   test("returns null when JJ has not reviewed the pull request", async () => {
     const fetchMock = mock(async () =>
       Response.json([

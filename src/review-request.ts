@@ -4,6 +4,12 @@ import type { Envio } from "./envio.ts";
 const REVIEWER = "JJ";
 const ONE_DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
 
+/** Resumen de las revisiones enviadas por JJ para un pull request. */
+export interface ReviewHistory {
+  readonly reviewCount: number;
+  readonly lastReviewAt: Date | null;
+}
+
 /** Error al consultar GitHub; value contiene el error original de Octokit. */
 export class GitHubReviewRequestError extends Error {
   constructor(readonly envio: Envio, readonly value: unknown) {
@@ -63,8 +69,8 @@ export class ReviewRequest {
     return false;
   }
 
-  /** Devuelve la fecha de la última revisión enviada por JJ, si existe. */
-  async getLastReviewAt(envio: Envio): Promise<Date | null> {
+  /** Devuelve el número de revisiones de JJ y su fecha más reciente. */
+  async getReviewHistory(envio: Envio): Promise<ReviewHistory> {
     let data: unknown;
     try {
       data = await this.github.paginate(this.github.rest.pulls.listReviews, {
@@ -81,6 +87,7 @@ export class ReviewRequest {
       throw new GitHubReviewResponseError(envio, data);
     }
 
+    let reviewCount = 0;
     let lastReviewAt: Date | null = null;
     for (const review of data as unknown[]) {
       if (typeof review !== "object" || review === null) {
@@ -107,11 +114,17 @@ export class ReviewRequest {
       if (Number.isNaN(submittedAt.getTime())) {
         throw new GitHubReviewResponseError(envio, data);
       }
+      reviewCount += 1;
       if (lastReviewAt === null || submittedAt > lastReviewAt) {
         lastReviewAt = submittedAt;
       }
     }
-    return lastReviewAt;
+    return { reviewCount, lastReviewAt };
+  }
+
+  /** Devuelve la fecha de la última revisión enviada por JJ, si existe. */
+  async getLastReviewAt(envio: Envio): Promise<Date | null> {
+    return (await this.getReviewHistory(envio)).lastReviewAt;
   }
 }
 
